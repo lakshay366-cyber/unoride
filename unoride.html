@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CampusMetro - Student Bike Booking</title>
+    <style>
+        /* --- CSS VARIABLES & RESET --- */
+        :root {
+            --primary: #2563EB; /* Royal Blue */
+            --primary-dark: #1E40AF;
+            --secondary: #10B981; /* Emerald Green */
+            --bg: #F3F4F6;
+            --surface: #FFFFFF;
+            --text-main: #1F2937;
+            --text-sub: #6B7280;
+            --danger: #EF4444;
+            --border: #E5E7EB;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --radius: 12px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        
+        body { background-color: var(--bg); color: var(--text-main); -webkit-font-smoothing: antialiased; height: 100vh; display: flex; flex-direction: column; }
+
+        /* --- UTILITY CLASSES --- */
+        .hidden { display: none !important; }
+        .flex { display: flex; }
+        .flex-col { flex-direction: column; }
+        .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .justify-center { justify-content: center; }
+        .w-full { width: 100%; }
+        .h-full { height: 100%; }
+        .text-center { text-align: center; }
+        .mt-4 { margin-top: 1rem; }
+        .mb-2 { margin-bottom: 0.5rem; }
+        .mb-4 { margin-bottom: 1rem; }
+        .p-4 { padding: 1rem; }
+        .p-6 { padding: 1.5rem; }
+        .font-bold { font-weight: 700; }
+        .text-sm { font-size: 0.875rem; }
+        .text-xs { font-size: 0.75rem; }
+        .text-primary { color: var(--primary); }
+        .text-sub { color: var(--text-sub); }
+
+        /* --- COMPONENTS --- */
+        
+        /* App Container */
+        #app { max-width: 480px; margin: 0 auto; background: var(--surface); height: 100%; position: relative; box-shadow: var(--shadow); overflow-y: auto; }
+
+        /* Header */
+        header { background: var(--surface); padding: 1rem; position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .logo { font-size: 1.25rem; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 0.5rem; }
+
+        /* Buttons */
+        .btn { border: none; padding: 0.875rem 1rem; border-radius: var(--radius); font-weight: 600; cursor: pointer; transition: all 0.2s; width: 100%; font-size: 1rem; display: flex; justify-content: center; align-items: center; gap: 0.5rem; }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-secondary { background: var(--bg); color: var(--text-main); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-main); }
+        .btn-icon { width: 40px; height: 40px; padding: 0; border-radius: 50%; }
+
+        /* Inputs */
+        .input-group { margin-bottom: 1rem; text-align: left; }
+        .label { display: block; font-size: 0.875rem; color: var(--text-sub); margin-bottom: 0.25rem; }
+        input, select { width: 100%; padding: 0.875rem; border: 1px solid var(--border); border-radius: var(--radius); font-size: 1rem; background: #fff; transition: border 0.2s; }
+        input:focus, select:focus { outline: none; border-color: var(--primary); ring: 2px solid var(--primary); }
+        input:disabled, select:disabled { background: var(--bg); color: var(--text-sub); cursor: not-allowed; }
+
+        /* Cards */
+        .card { background: var(--bg); border-radius: var(--radius); padding: 1rem; margin-bottom: 1rem; border: 1px solid var(--border); }
+        
+        /* Route Visualizer */
+        .route-visualizer { position: relative; padding: 1rem 0; }
+        .route-point { display: flex; align-items: center; gap: 1rem; position: relative; z-index: 2; }
+        .route-dot { width: 12px; height: 12px; background: var(--text-sub); border-radius: 50%; border: 2px solid white; box-shadow: 0 0 0 2px var(--text-sub); }
+        .route-dot.active { background: var(--primary); box-shadow: 0 0 0 2px var(--primary); }
+        .route-line { position: absolute; left: 5px; top: 15px; bottom: 15px; width: 2px; background: var(--border); z-index: 1; }
+        
+        /* Swap Button */
+        .swap-container { display: flex; justify-content: center; margin: -10px 0; z-index: 5; position: relative; }
+        .btn-swap { width: 36px; height: 36px; border-radius: 50%; background: white; border: 1px solid var(--border); color: var(--text-sub); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: var(--shadow); }
+        .btn-swap:hover { color: var(--primary); border-color: var(--primary); }
+
+        /* Toasts */
+        #toast-container { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 100; display: flex; flex-direction: column; gap: 10px; width: 90%; max-width: 400px; pointer-events: none; }
+        .toast { background: #333; color: white; padding: 12px 16px; border-radius: 8px; font-size: 0.9rem; opacity: 0; transform: translateY(20px); transition: all 0.3s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 8px; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.success { background: var(--secondary); }
+        .toast.error { background: var(--danger); }
+
+        /* Rider Incoming Request Modal */
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 50; display: flex; align-items: flex-end; }
+        .modal-sheet { background: white; width: 100%; max-width: 480px; margin: 0 auto; border-radius: 20px 20px 0 0; padding: 1.5rem; animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+        
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+        /* Status Badge */
+        .badge { display: inline-block; padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+        .badge-pending { background: #FEF3C7; color: #D97706; }
+        .badge-active { background: #D1FAE5; color: #059669; }
+
+    </style>
+</head>
+<body>
+
+    <div id="app">
+        <!-- Header -->
+        <header id="main-header" class="hidden">
+            <div class="logo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M14 10l-2-6H6L4 10"/></svg>
+                CampusMetro
+            </div>
+            <button class="btn-icon btn-outline" id="logout-btn" title="Logout">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            </button>
+        </header>
+
+        <!-- 1. LOGIN VIEW -->
+        <section id="view-login" class="p-6 flex flex-col justify-center h-full">
+            <div class="text-center mb-6">
+                <h1 class="font-bold text-2xl mb-2">Welcome Back</h1>
+                <p class="text-sub">Book rides between College & Metro</p>
+            </div>
+
+            <div id="login-step-1">
+                <div class="input-group">
+                    <label class="label">Mobile Number</label>
+                    <input type="tel" id="login-mobile" placeholder="Enter 10-digit number" maxlength="10">
+                </div>
+                <div class="input-group">
+                    <label class="label">I am a...</label>
+                    <div class="flex gap-2">
+                        <button class="btn btn-secondary flex-1" id="btn-role-student" style="border:1px solid var(--primary); background:var(--primary); color:white">Student</button>
+                        <button class="btn btn-secondary flex-1" id="btn-role-rider">Rider</button>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="Auth.sendOtp()">Get OTP</button>
+            </div>
+
+            <div id="login-step-2" class="hidden">
+                <div class="input-group">
+                    <label class="label">Enter OTP</label>
+                    <input type="number" id="login-otp" placeholder="1234" maxlength="4">
+                    <p class="text-xs text-sub mt-1 text-center">Demo: Use 1234</p>
+                </div>
+                <button class="btn btn-primary" onclick="Auth.verifyOtp()">Verify & Login</button>
+                <button class="btn btn-secondary mt-4" onclick="Auth.resetLogin()">Change Number</button>
+            </div>
+        </section>
+
+        <!-- 2. SETUP VIEW (One-time) -->
+        <section id="view-setup" class="p-6 hidden">
+            <h2 class="font-bold text-xl mb-4">Setup Profile</h2>
+            
+            <div class="input-group">
+                <label class="label">Full Name</label>
+                <input type="text" id="setup-name" placeholder="John Doe">
+            </div>
+
+            <!-- Student Specific Fields -->
+            <div id="setup-student-fields">
+                <div class="input-group">
+                    <label class="label">Student ID (Optional)</label>
+                    <input type="text" id="setup-student-id" placeholder="ST-12345">
+                </div>
+                <div class="input-group">
+                    <label class="label">Select College</label>
+                    <select id="setup-college" onchange="Booking.handleCollegeChange()">
+                        <option value="">-- Choose College --</option>
+                        <!-- Filled by JS -->
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label class="label">Nearest Metro Station</label>
+                    <select id="setup-metro">
+                        <option value="">-- Select College First --</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Rider Specific Fields -->
+            <div id="setup-rider-fields" class="hidden">
+                <div class="input-group">
+                    <label class="label">Vehicle Number</label>
+                    <input type="text" id="setup-vehicle" placeholder="UP 14 AB 1234">
+                </div>
+                <div class="input-group">
+                    <label class="label">License Number</label>
+                    <input type="text" id="setup-license" placeholder="DL-123456789">
+                </div>
+            </div>
+
+            <button class="btn btn-primary mt-4" onclick="Auth.saveProfile()">Complete Setup</button>
+        </section>
+
+        <!-- 3. STUDENT BOOKING VIEW -->
+        <section id="view-student" class="p-4 hidden">
+            <div class="card bg-white">
+                <div class="route-visualizer">
+                    <div class="route-point mb-4">
+                        <div class="route-dot active"></div>
+                        <div class="flex-1">
+                            <label class="label">Pickup</label>
+                            <input type="text" id="student-pickup" disabled value="College Gate">
+                        </div>
+                    </div>
+                    
+                    <div class="swap-container">
+                        <div class="btn-swap" onclick="Booking.swapLocations()" title="Swap Pickup/Drop">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 10h14l-4-4"/><path d="M17 14H3l4 4"/></svg>
+                        </div>
+                    </div>
+
+                    <div class="route-point mt-4">
+                        <div class="route-dot active"></div>
+                        <div class="flex-1">
+                            <label class="label">Drop</label>
+                            <input type="text" id="student-drop" disabled value="Metro Station">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="student-action-area">
+                <button class="btn btn-primary" onclick="Booking.bookRide()">Book Ride</button>
+                <p class="text-xs text-sub text-center mt-2">Fixed route only. No edits allowed.</p>
+            </div>
+
+            <!-- Active Ride Status -->
+            <div id="student-ride-status" class="hidden mt-6 text-center">
+                <div class="mb-4 inline-block p-4 rounded-full bg-green-50 text-green-600">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </div>
+                <h3 class="font-bold text-lg">Ride Confirmed!</h3>
+                <p class="text-sub mb-4">Your rider is on the way.</p>
+                
+                <div class="card text-left border-l-4 border-green-500">
+                    <p class="text-xs text-sub uppercase font-bold">Rider Details</p>
+                    <p class="font-bold text-lg" id="status-rider-name">--</p>
+                    <div class="flex items-center gap-2 mt-2">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                        <a id="status-rider-phone" href="#" class="text-primary font-bold">Call Now</a>
+                    </div>
+                </div>
+                
+                <button class="btn btn-secondary mt-4" onclick="Booking.completeRide()">Finish Ride</button>
+            </div>
+        </section>
+
+        <!-- 4. RIDER DASHBOARD VIEW -->
+        <section id="view-rider" class="p-4 hidden">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h2 class="font-bold text-xl">Rider Dashboard</h2>
+                    <p class="text-xs text-sub" id="rider-queue-position">Queue Position: --</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="badge" id="rider-status-badge">Offline</span>
+                    <button class="btn btn-sm btn-secondary" id="rider-toggle-btn" onclick="Rider.toggleStatus()">Go Online</button>
+                </div>
+            </div>
+
+            <div id="rider-offline-msg" class="text-center p-6 border-2 border-dashed border-gray-300 rounded-lg">
+                <p class="text-sub">You are currently offline.</p>
+                <p class="text-xs text-sub mt-1">Go online to receive ride requests.</p>
+            </div>
+
+            <div id="rider-active-ride" class="hidden">
+                <div class="card bg-green-50 border-green-200 text-center">
+                    <h3 class="font-bold text-green-800 mb-2">Active Ride in Progress</h3>
+                    <div class="text-left mt-4">
+                        <p class="text-xs text-sub uppercase">Pickup</p>
+                        <p class="font-bold" id="rider-ride-pickup">--</p>
+                        <p class="text-xs text-sub uppercase mt-2">Drop</p>
+                        <p class="font-bold" id="rider-ride-drop">--</p>
+                        
+                        <div class="mt-4 pt-4 border-t border-green-200">
+                            <p class="text-xs text-sub uppercase">Student Contact</p>
+                            <p class="font-bold text-lg" id="rider-student-name">--</p>
+                            <a id="rider-student-phone" href="#" class="text-primary font-bold flex items-center gap-1 mt-1">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                Call Student
+                            </a>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary mt-4 w-full" onclick="Rider.completeRide()">Complete Ride</button>
+                </div>
+            </div>
+
+            <div id="rider-idle-msg" class="hidden text-center p-6">
+                <div class="animate-pulse text-sub">Waiting for ride requests...</div>
+            </div>
+        </section>
+    </div>
+
+    <!-- MODAL: Incoming Ride Request -->
+    <div id="modal-incoming-ride" class="modal-overlay hidden">
+        <div class="modal-sheet">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <h3 class="font-bold text-lg">New Ride Request!</h3>
+                    <p class="text-xs text-sub">Expires in 15s</p>
+                </div>
+                <span class="badge badge-pending">Request</span>
+            </div>
+
+            <div class="card mb-4">
+                <div class="route-point mb-2">
+                    <div class="route-dot" style="background:var(--primary)"></div>
+                    <div class="ml-3">
+                        <p class="text-xs text-sub">Pickup</p>
+                        <p class="font-bold" id="modal-pickup">--</p>
+                    </div>
+                </div>
+                <div class="route-point mt-2">
+                    <div class="route-dot"></div>
+                    <div class="ml-3">
+                        <p class="text-xs text-sub">Drop</p>
+                        <p class="font-bold" id="modal-drop">--</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <button class="btn btn-secondary" onclick="Rider.skipRide()">Skip</button>
+                <button class="btn btn-primary" onclick="Rider.acceptRide()">Accept Ride</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div id="toast-container"></div>
+
+    <script>
+        /* 
+         * CAMPUSMETRO - SINGLE FILE APP
+         * Architecture:
+         * 1. Store: Simulates MongoDB using localStorage.
+         * 2. EventBus: Simulates Socket.io using window.storage events (cross-tab) + local dispatch.
+         * 3. Controllers: Auth, Booking, Rider (Business Logic).
+         * 4. UI: Renders views based on state.
+         */
+
+        // --- 1. CONFIG & DATA ---
+        const COLLEGES = {
+            "c1": { name: "Delhi University (North Campus)", metros: ["m1", "m2"] },
+            "c2": { name: "IIT Delhi", metros: ["m3"] },
+            "c3": { name: "Amity University", metros: ["m4"] }
+        };
+
+        const METROS = {
+            "m1": "Vishwavidyalaya",
+            "m2": "GTB Nagar",
+            "m3": "Hauz Khas",
+            "m4": "Botanical Garden"
+        };
+
+        // --- 2. UTILS & EVENT BUS ---
+        const Utils = {
+            toast: (msg, type = 'info') => {
+                const container = document.getElementById('toast-container');
+                const el = document.createElement('div');
+                el.className = `toast ${type}`;
+                el.innerHTML = `<span>${msg}</span>`;
+                container.appendChild(el);
+                setTimeout(() => el.classList.add('show'), 10);
+                setTimeout(() => {
+                    el.classList.remove('show');
+                    setTimeout(() => el.remove(), 300);
+                }, 3000);
+            },
+            generateId: () => Math.random().toString(36).substr(2, 9),
+            getEl: (id) => document.getElementById(id)
+        };
+
+        // Simulating Socket.io across tabs via localStorage
+        const Socket = {
+            emit: (event, data) => {
+                // Local Dispatch
+                window.dispatchEvent(new CustomEvent(event, { detail: data }));
+                // Cross-Tab Dispatch
+                localStorage.setItem('socket_event', JSON.stringify({ event, data, timestamp: Date.now() }));
+            },
+            on: (event, callback) => {
+                window.addEventListener(event, (e) => callback(e.detail));
+            }
+        };
+
+        // Listen for storage changes (other tabs)
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'socket_event') {
+                const { event, data } = JSON.parse(e.newValue);
+                window.dispatchEvent(new CustomEvent(event, { detail: data }));
+            }
+        });
+
+        // --- 3. DATA STORE (Simulated DB) ---
+        const Store = {
+            getUsers: () => JSON.parse(localStorage.getItem('cm_users') || '{}'),
+            saveUser: (user) => {
+                const users = Store.getUsers();
+                users[user.mobile] = user;
+                localStorage.setItem('cm_users', JSON.stringify(users));
+                localStorage.setItem('cm_current_user', JSON.stringify(user));
+            },
+            getCurrentUser: () => JSON.parse(localStorage.getItem('cm_current_user')),
+            clearCurrentUser: () => localStorage.removeItem('cm_current_user'),
+            
+            // Queue Management (Simple array in DB)
+            getQueue: () => JSON.parse(localStorage.getItem('cm_rider_queue') || '[]'),
+            setQueue: (queue) => localStorage.setItem('cm_rider_queue', JSON.stringify(queue)),
+            
+            // Active Bookings
+            getBookings: () => JSON.parse(localStorage.getItem('cm_bookings') || '{}'),
+            saveBooking: (booking) => {
+                const bookings = Store.getBookings();
+                bookings[booking.id] = booking;
+                localStorage.setItem('cm_bookings', JSON.stringify(bookings));
+            },
+            updateBooking: (id, updates) => {
+                const bookings = Store.getBookings();
+                if(bookings[id]) {
+                    bookings[id] = { ...bookings[id], ...updates };
+                    localStorage.setItem('cm_bookings', JSON.stringify(bookings));
+                }
+            }
+        };
+
+        // --- 4. AUTH CONTROLLER ---
+        const Auth = {
+            tempRole: 'student', // default selection
+            
+            init: () => {
+                const user = Store.getCurrentUser();
+                if (user) {
+                    Auth.loadUser(user);
+                } else {
+                    UI.showView('view-login');
+                }
+
+                // Role Toggle UI logic
+                Utils.getEl('btn-role-student').onclick = () => Auth.setRole('student');
+                Utils.getEl('btn-role-rider').onclick = () => Auth.setRole('rider');
+                Utils.getEl('logout-btn').onclick = Auth.logout;
+            },
+
+            setRole: (role) => {
+                Auth.tempRole = role;
+                const btnS = Utils.getEl('btn-role-student');
+                const btnR = Utils.getEl('btn-role-rider');
+                if(role === 'student') {
+                    btnS.style.background = 'var(--primary)'; btnS.style.color = 'white';
+                    btnR.style.background = 'white'; btnR.style.color = 'var(--text-main)';
+                } else {
+                    btnR.style.background = 'var(--primary)'; btnR.style.color = 'white';
+                    btnS.style.background = 'white'; btnS.style.color = 'var(--text-main)';
+                }
+            },
+
+            sendOtp: () => {
+                const mobile = Utils.getEl('login-mobile').value;
+                if (mobile.length !== 10) return Utils.toast('Invalid Mobile Number', 'error');
+                
+                // Simulate API Call
+                const btn = document.querySelector('#login-step-1 .btn-primary');
+                const originalText = btn.innerText;
+                btn.innerText = 'Sending...';
+                btn.disabled = true;
+
+                setTimeout(() => {
+                    btn.innerText = originalText;
+                    btn.disabled = false;
+                    Utils.getEl('login-step-1').classList.add('hidden');
+                    Utils.getEl('login-step-2').classList.remove('hidden');
+                    Utils.toast('OTP Sent: 1234', 'success');
+                }, 1000);
+            },
+
+            verifyOtp: () => {
+                const otp = Utils.getEl('login-otp').value;
+                const mobile = Utils.getEl('login-mobile').value;
+                if (otp !== '1234') return Utils.toast('Invalid OTP', 'error');
+
+                const users = Store.getUsers();
+                // Check if user exists
+                if (users[mobile] && users[mobile].role === Auth.tempRole) {
+                    Auth.loadUser(users[mobile]);
+                } else {
+                    // New User or Role Change - Go to Setup
+                    Auth.setupUser(mobile);
+                }
+            },
+
+            setupUser: (mobile) => {
+                UI.showView('view-setup');
+                // Populate Colleges
+                const select = Utils.getEl('setup-college');
+                select.innerHTML = '<option value="">-- Choose College --</option>';
+                Object.keys(COLLEGES).forEach(key => {
+                    select.innerHTML += `<option value="${key}">${COLLEGES[key].name}</option>`;
+                });
+
+                // Toggle Fields based on Role
+                if (Auth.tempRole === 'rider') {
+                    Utils.getEl('setup-student-fields').classList.add('hidden');
+                    Utils.getEl('setup-rider-fields').classList.remove('hidden');
+                } else {
+                    Utils.getEl('setup-student-fields').classList.remove('hidden');
+                    Utils.getEl('setup-rider-fields').classList.add('hidden');
+                }
+            },
+
+            saveProfile: () => {
+                const mobile = Utils.getEl('login-mobile').value;
+                const name = Utils.getEl('setup-name').value || 'User';
+                
+                const user = {
+                    mobile,
+                    name,
+                    role: Auth.tempRole,
+                    id: Utils.generateId(),
+                    createdAt: Date.now()
+                };
+
+                if (Auth.tempRole === 'student') {
+                    const collegeId = Utils.getEl('setup-college').value;
+                    const metroId = Utils.getEl('setup-metro').value;
+                    if(!collegeId || !metroId) return Utils.toast('Please select college and metro', 'error');
+                    
+                    user.collegeId = collegeId;
+                    user.metroId = metroId;
+                    user.collegeName = COLLEGES[collegeId].name;
+                    user.metroName = METROS[metroId];
+                } else {
+                    user.vehicle = Utils.getEl('setup-vehicle').value || 'N/A';
+                    user.license = Utils.getEl('setup-license').value || 'N/A';
+                    user.isOnline = false;
+                }
+
+                Store.saveUser(user);
+                Auth.loadUser(user);
+            },
+
+            loadUser: (user) => {
+                Utils.getEl('main-header').classList.remove('hidden');
+                if (user.role === 'student') {
+                    Booking.initStudent(user);
+                } else {
+                    Rider.init(user);
+                }
+            },
+
+            logout: () => {
+                Store.clearCurrentUser();
+                location.reload();
+            },
+            
+            resetLogin: () => {
+                Utils.getEl('login-step-1').classList.remove('hidden');
+                Utils.getEl('login-step-2').classList.add('hidden');
+            }
+        };
+
+        // --- 5. BOOKING CONTROLLER (Student Logic) ---
+        const Booking = {
+            currentUser: null,
+            direction: 'college_to_metro', // or 'metro_to_college'
+
+            initStudent: (user) => {
+                Booking.currentUser = user;
+                Booking.direction = 'college_to_metro'; // Reset default
+                Booking.updateInputs();
+                UI.showView('view-student');
+                
+                // Check for active booking
+                const bookings = Store.getBookings();
+                const myRide = Object.values(bookings).find(b => b.studentId === user.id && b.status !== 'completed');
+                if (myRide) {
+                    Booking.renderRideActive(myRide);
+                } else {
+                    Booking.renderRideIdle();
+                }
+
+                // Listen for updates
+                Socket.on('ride_accepted', (data) => {
+                    if (data.bookingId) {
+                        const updatedBooking = Store.getBookings()[data.bookingId];
+                        if (updatedBooking.studentId === user.id) {
+                            Booking.renderRideActive(updatedBooking);
+                            Utils.toast('Rider Accepted! Call to confirm.', 'success');
+                        }
+                    }
+                });
+
+                Socket.on('ride_completed', (data) => {
+                    if (data.studentId === user.id) {
+                        Booking.renderRideIdle();
+                        Utils.toast('Ride Completed. Thank you!', 'success');
+                    }
+                });
+            },
+
+            handleCollegeChange: () => {
+                const collegeId = Utils.getEl('setup-college').value;
+                const metroSelect = Utils.getEl('setup-metro');
+                metroSelect.innerHTML = '<option value="">-- Select Metro --</option>';
+                
+                if (collegeId && COLLEGES[collegeId]) {
+                    COLLEGES[collegeId].metros.forEach(mId => {
+                        metroSelect.innerHTML += `<option value="${mId}">${METROS[mId]}</option>`;
+                    });
+                }
+            },
+
+            swapLocations: () => {
+                // Toggle Direction
+                Booking.direction = Booking.direction === 'college_to_metro' ? 'metro_to_college' : 'college_to_metro';
+                Booking.updateInputs();
+            },
+
+            updateInputs: () => {
+                const pickupInput = Utils.getEl('student-pickup');
+                const dropInput = Utils.getEl('student-drop');
+                
+                if (Booking.direction === 'college_to_metro') {
+                    pickupInput.value = Booking.currentUser.collegeName + " (Gate)";
+                    dropInput.value = Booking.currentUser.metroName + " (Metro)";
+                } else {
+                    pickupInput.value = Booking.currentUser.metroName + " (Metro)";
+                    dropInput.value = Booking.currentUser.collegeName + " (Gate)";
+                }
+            },
+
+            bookRide: () => {
+                const booking = {
+                    id: Utils.generateId(),
+                    studentId: Booking.currentUser.id,
+                    studentName: Booking.currentUser.name,
+                    studentPhone: Booking.currentUser.mobile,
+                    pickup: Utils.getEl('student-pickup').value,
+                    drop: Utils.getEl('student-drop').value,
+                    status: 'pending',
+                    timestamp: Date.now()
+                };
+
+                Store.saveBooking(booking);
+                Socket.emit('ride_requested', booking);
+                
+                Utils.toast('Finding a rider...', 'info');
+                Utils.getEl('student-action-area').classList.add('hidden');
+                
+                // Create a loading state visually
+                const statusDiv = Utils.getEl('student-ride-status');
+                statusDiv.classList.remove('hidden');
+                statusDiv.innerHTML = `
+                    <div class="text-center py-8">
+                        <div class="animate-spin inline-block w-8 h-8 border-4 border-current border-t-transparent rounded-full mb-4 text-primary"></div>
+                        <p class="font-bold">Request sent to rider queue...</p>
+                        <p class="text-xs text-sub">Please wait</p>
+                    </div>
+                `;
+            },
+
+            renderRideActive: (ride) => {
+                Utils.getEl('student-action-area').classList.add('hidden');
+                const statusDiv = Utils.getEl('student-ride-status');
+                statusDiv.classList.remove('hidden');
+                
+                if (ride.status === 'pending') {
+                    statusDiv.innerHTML = `
+                         <div class="text-center py-8">
+                            <div class="animate-spin inline-block w-8 h-8 border-4 border-current border-t-transparent rounded-full mb-4 text-primary"></div>
+                            <p class="font-bold">Searching for riders...</p>
+                        </div>
+                    `;
+                } else {
+                    statusDiv.innerHTML = `
+                        <div class="mb-4 inline-block p-4 rounded-full bg-green-50 text-green-600">
+                            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        </div>
+                        <h3 class="font-bold text-lg">Ride Confirmed!</h3>
+                        <p class="text-sub mb-4">Your rider is on the way.</p>
+                        
+                        <div class="card text-left border-l-4 border-green-500">
+                            <p class="text-xs text-sub uppercase font-bold">Rider Details</p>
+                            <p class="font-bold text-lg">${ride.riderName}</p>
+                            <p class="text-xs text-sub">${ride.riderVehicle || 'Bike'}</p>
+                            <div class="flex items-center gap-2 mt-2">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                                <a href="tel:${ride.riderPhone}" class="text-primary font-bold">${ride.riderPhone}</a>
+                            </div>
+                        </div>
+                        
+                        <button class="btn btn-secondary mt-4" onclick="Booking.completeRide('${ride.id}')">Finish Ride</button>
+                    `;
+                }
+            },
+
+            renderRideIdle: () => {
+                Utils.getEl('student-action-area').classList.remove('hidden');
+                Utils.getEl('student-ride-status').classList.add('hidden');
+            },
+
+            completeRide: (id) => {
+                const bookings = Store.getBookings();
+                const myRide = Object.values(bookings).find(b => b.studentId === Booking.currentUser.id && b.status !== 'completed');
+                if (myRide) {
+                    Store.updateBooking(myRide.id, { status: 'completed' });
+                    Socket.emit('ride_completed', { bookingId: myRide.id, riderId: myRide.riderId, studentId: myRide.studentId });
+                    Booking.renderRideIdle();
+                }
+            }
+        };
+
+        // --- 6. RIDER CONTROLLER ---
+        const Rider = {
+            currentUser: null,
+            currentBooking: null,
+
+            init: (user) => {
+                Rider.currentUser = user;
+                UI.showView('view-rider');
+                Rider.renderStatus();
+
+                // Listen for global events
+                Socket.on('ride_requested', (data) => {
+                    Rider.handleIncomingRequest(data);
+                });
+                
+                Socket.on('ride_accepted', (data) => {
+                     // If another rider accepted it, ignore for this one unless it's me
+                     if (data.riderId === Rider.currentUser.id) {
+                         Rider.startRide(data);
+                     } else {
+                         // If I was waiting, this one is gone
+                         if(!Rider.currentBooking) {
+                             Utils.toast('Ride taken by another rider', 'info');
+                             Utils.getEl('modal-incoming-ride').classList.add('hidden');
+                         }
+                     }
+                });
+
+                Socket.on('ride_completed', (data) => {
+                    if (data.riderId === Rider.currentUser.id) {
+                        Rider.endRide();
+                    }
+                });
+            },
+
+            toggleStatus: () => {
+                const user = Store.getCurrentUser();
+                user.isOnline = !user.isOnline;
+                Store.saveUser(user); // Update local
+                Store.saveUser(user); // Update DB simulation
+                
+                // Update Queue
+                const queue = Store.getQueue();
+                if (user.isOnline) {
+                    if (!queue.includes(user.id)) {
+                        queue.push(user.id); // Add to end (FIFO)
+                        Store.setQueue(queue);
+                    }
+                } else {
+                    const newQueue = queue.filter(id => id !== user.id);
+                    Store.setQueue(newQueue);
+                }
+                Rider.currentUser = user;
+                Rider.renderStatus();
+            },
+
+            renderStatus: () => {
+                const user = Rider.currentUser;
+                const badge = Utils.getEl('rider-status-badge');
+                const btn = Utils.getEl('rider-toggle-btn');
+                const offlineMsg = Utils.getEl('rider-offline-msg');
+                const idleMsg = Utils.getEl('rider-idle-msg');
+                const activeDiv = Utils.getEl('rider-active-ride');
+
+                // Check Queue Position
+                const queue = Store.getQueue();
+                const myIndex = queue.indexOf(user.id);
+                const posText = myIndex >= 0 ? `Queue Position: ${myIndex + 1}` : 'Offline';
+                Utils.getEl('rider-queue-position').innerText = posText;
+
+                if (Rider.currentBooking) {
+                    // Has Active Ride
+                    badge.className = 'badge badge-active';
+                    badge.innerText = 'On Ride';
+                    offlineMsg.classList.add('hidden');
+                    idleMsg.classList.add('hidden');
+                    activeDiv.classList.remove('hidden');
+                    btn.classList.add('hidden');
+                    return;
+                }
+
+                if (user.isOnline) {
+                    badge.className = 'badge badge-active';
+                    badge.innerText = 'Online';
+                    btn.innerText = 'Go Offline';
+                    btn.className = 'btn btn-secondary btn-sm'; // Simple style toggle
+                    offlineMsg.classList.add('hidden');
+                    idleMsg.classList.remove('hidden');
+                    activeDiv.classList.add('hidden');
+                } else {
+                    badge.className = 'badge badge-pending';
+                    badge.innerText = 'Offline';
+                    btn.innerText = 'Go Online';
+                    btn.className = 'btn btn-primary btn-sm';
+                    offlineMsg.classList.remove('hidden');
+                    idleMsg.classList.add('hidden');
+                    activeDiv.classList.add('hidden');
+                }
+            },
+
+            handleIncomingRequest: (booking) => {
+                if (!Rider.currentUser.isOnline || Rider.currentBooking) return;
+
+                const queue = Store.getQueue();
+                const myIndex = queue.indexOf(Rider.currentUser.id);
+                
+                // FIFO Logic: Only show to the first rider in queue
+                // Note: In a real app, the backend would target the specific socket ID.
+                // Here, every online rider hears it, but only the top of the queue acts.
+                if (myIndex === 0) {
+                    // Show Modal
+                    Utils.getEl('modal-pickup').innerText = booking.pickup;
+                    Utils.getEl('modal-drop').innerText = booking.drop;
+                    Utils.getEl('modal-incoming-ride').classList.remove('hidden');
+                    
+                    // Auto skip after 15s
+                    Rider.timer = setTimeout(() => {
+                        Rider.skipRide();
+                    }, 15000);
+                }
+            },
+
+            skipRide: () => {
+                clearTimeout(Rider.timer);
+                Utils.getEl('modal-incoming-ride').classList.add('hidden');
+                
+                // Move to back of queue
+                const queue = Store.getQueue();
+                const myIndex = queue.indexOf(Rider.currentUser.id);
+                if (myIndex > -1) {
+                    queue.splice(myIndex, 1);
+                    queue.push(Rider.currentUser.id);
+                    Store.setQueue(queue);
+                    Rider.renderStatus();
+                }
+            },
+
+            acceptRide: () => {
+                clearTimeout(Rider.timer);
+                Utils.getEl('modal-incoming-ride').classList.add('hidden');
+
+                // Find the pending booking (Simulate fetching latest)
+                const bookings = Store.getBookings();
+                const booking = Object.values(bookings).find(b => b.status === 'pending'); // Simple grab
+                
+                if (booking) {
+                    // Update Booking
+                    const updatedBooking = {
+                        ...booking,
+                        status: 'accepted',
+                        riderId: Rider.currentUser.id,
+                        riderName: Rider.currentUser.name,
+                        riderPhone: Rider.currentUser.mobile,
+                        riderVehicle: Rider.currentUser.vehicle
+                    };
+                    
+                    Store.updateBooking(booking.id, updatedBooking);
+                    
+                    // Remove from queue
+                    let queue = Store.getQueue();
+                    queue = queue.filter(id => id !== Rider.currentUser.id);
+                    Store.setQueue(queue);
+
+                    // Notify World
+                    Socket.emit('ride_accepted', updatedBooking);
+                    
+                    // Update Local UI
+                    Rider.currentBooking = updatedBooking;
+                    Rider.renderStatus();
+                    Rider.startRide(updatedBooking);
+                }
+            },
+
+            startRide: (booking) => {
+                Utils.getEl('rider-ride-pickup').innerText = booking.pickup;
+                Utils.getEl('rider-ride-drop').innerText = booking.drop;
+                Utils.getEl('rider-student-name').innerText = booking.studentName;
+                Utils.getEl('rider-student-phone').href = `tel:${booking.studentPhone}`;
+                Utils.getEl('rider-student-phone').innerText = booking.studentPhone;
+                
+                Rider.renderStatus();
+                Utils.toast('Ride Started! Pickup Student.', 'success');
+            },
+
+            completeRide: () => {
+                if (!Rider.currentBooking) return;
+                
+                Store.updateBooking(Rider.currentBooking.id, { status: 'completed' });
+                Socket.emit('ride_completed', { 
+                    bookingId: Rider.currentBooking.id, 
+                    riderId: Rider.currentUser.id, 
+                    studentId: Rider.currentBooking.studentId 
+                });
+                
+                Rider.endRide();
+            },
+
+            endRide: () => {
+                Rider.currentBooking = null;
+                Rider.renderStatus();
+                Utils.toast('Ride Completed. Earnings updated.', 'success');
+            }
+        };
+
+        // --- 7. UI ROUTER ---
+        const UI = {
+            showView: (viewId) => {
+                const views = ['view-login', 'view-setup', 'view-student', 'view-rider'];
+                views.forEach(v => Utils.getEl(v).classList.add('hidden'));
+                Utils.getEl(viewId).classList.remove('hidden');
+            }
+        };
+
+        // --- INIT ---
+        document.addEventListener('DOMContentLoaded', () => {
+            Auth.init();
+        });
+
+    </script>
+</body>
+</html>
